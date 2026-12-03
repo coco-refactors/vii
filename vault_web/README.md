@@ -39,7 +39,8 @@ All commands below are run from `vault_web/` unless noted.
    don't auto-wire into the app. This file is the only place DB credentials
    are read from.
 
-3. **Set up Google OAuth** (see below), then return to `vault_web/`:
+3. **Start the containers.** Google OAuth setup is optional (see below).
+   Return to `vault_web/`:
    ```bash
    cd ..
    docker compose up -d --build
@@ -50,6 +51,10 @@ All commands below are run from `vault_web/` unless noted.
    docker compose exec -T mysql mysql -uyii2advanced -psecret yii2advanced < Database/initial-tables.sql
    docker compose exec -T mysql mysql -uyii2advanced -psecret yii2advanced < Database/starterData.sql
    ```
+
+   For Canvas integration, apply the attempt table migration below after
+   loading the base schema. The starter data supplies local users and task
+   types. Create an active test quest to populate the Canvas picker.
 
 5. **Log in.** Visit `http://localhost:89/` for the admin UI and sign in with
    the demo account seeded in `starterData.sql`:
@@ -63,22 +68,27 @@ All commands below are run from `vault_web/` unless noted.
 The Canvas gateway uses a shared API key for read-only Vii endpoints and a
 separate secret for signed attempt hooks.
 
-Set these values in the deployment environment before creating or restarting
-the `vault` container:
+For Docker Compose, copy [`.env.example`](.env.example) to `.env` in
+`vault_web/` and fill in the values. For a hosted deployment, set the same
+variables on the Vii PHP service.
 
-```powershell
-$env:GATEWAY_API_KEY = "<random value of at least 32 characters>"
-$env:GATEWAY_HOOK_URL = "https://gateway.example/hooks/vii"
-$env:GATEWAY_HOOK_SECRET = "<different random value of at least 32 characters>"
+| Vii PHP variable | Value |
+| --- | --- |
+| `GATEWAY_API_KEY` | Same value as the gateway's `VII_GATEWAY_KEY`. |
+| `GATEWAY_HOOK_SECRET` | Same value as the gateway's `VII_HOOK_SECRET`. |
+| `GATEWAY_HOOK_URL` | Public gateway URL, for example `https://gateway.example.com/api/hooks/vii/attempt`. |
 
-docker compose up -d --build vault
+Use two different random secrets of at least 32 characters and use HTTPS
+for the hosted hook URL. Keep the populated `.env` out of Git. Point the
+gateway's `VAULT_API_URL` at the Vii frontend origin, without an `/api` suffix.
+Use the same Vii environment as the iOS app.
+
+To reload the environment on an existing local deployment, run from
+`vault_web/`:
+
+```bash
+docker compose up -d --force-recreate vault
 ```
-
-- `GATEWAY_API_KEY` must match the key configured by the gateway.
-- `GATEWAY_HOOK_URL` should use HTTPS in production.
-- `GATEWAY_HOOK_SECRET` is shared with the gateway for HMAC-SHA256 signatures.
-- Do not commit these values. Rotate them immediately if they are exposed.
-- Missing or short credentials cause the integration endpoints to fail closed.
 
 Apply the attempt table migration after loading the base schema:
 
@@ -141,8 +151,8 @@ responses requires a separate data-retention and schema decision.
 
 ## Google OAuth setup (optional)
 
-Only needed for the "Sign in with Google" button. If you skip it, leave the two files below unconfigured; the Google
-button will just error when tapped.
+These backend settings are only needed if Google Sign-In is enabled in a
+client build. The checked-in iOS build currently has Google Sign-In disabled.
 
 One Google Cloud OAuth **Web application** client, used in two places on the
 backend, plus a paired **iOS** client for the mobile app (see
@@ -154,9 +164,8 @@ backend, plus a paired **iOS** client for the mobile app (see
 2. Copy `vault/frontend/config/client_secret.json.example` to
    `client_secret.json` in the same directory, and fill in the same
    `client_id` / `client_secret`.
-3. The same web client's ID also goes into the iOS app's `AppDelegate.swift`
-   as `serverClientID`. See the iOS README for the full list of matching
-   placeholders.
+3. If re-enabling Google Sign-In for iOS, configure the matching Web client ID
+   and the iOS client ID in the app.
 
 ## Keeping `composer.json` in sync
 

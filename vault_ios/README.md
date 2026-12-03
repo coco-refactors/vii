@@ -6,10 +6,8 @@ CocoaPods, targeting iOS 13+. It talks to the `frontend` JSON API of the
 
 ## Requirements
 
-- Xcode with CocoaPods installed
-- **A physical iOS device to build and run on.** The `GVRSDK` pod (Google's
-  discontinued VR/Cardboard SDK, used by the 360° photo/video task types)
-  ships as a device-only static library with no Simulator-compatible slice. Device builds compile and link cleanly.
+- macOS with Xcode and CocoaPods installed.
+- A physical iPhone or iPad for testing camera-based QR scanning.
 
 ## Setup
 
@@ -19,37 +17,37 @@ pod install
 open Vault.xcworkspace
 ```
 
-## Placeholders you must fill in
+In Xcode, open the Vault target's Signing & Capabilities tab and select the
+Apple Developer Team and provisioning for your build. The checked-in app
+bundle identifier is `com.cocorefactors.vii`.
 
-1. **Backend URL**: [`Vault/Vault/ApiController.swift`](Vault/Vault/ApiController.swift),
-   `Router.serverURLString`. Point this at your backend's `frontend` host
-   (Docker default: `http://localhost`, or your own domain in production).
+## Configure the backend
 
-2. **Google Sign-In client IDs** *(optional, only for the Google button; other login methods don't need this)*:
-   [`Vault/Vault/AppDelegate.swift`](Vault/Vault/AppDelegate.swift):
-   - `GIDSignIn.sharedInstance().clientID`: your **iOS** OAuth client.
-   - `GIDSignIn.sharedInstance().serverClientID`: your **Web** OAuth client;
-     must match the `client_id` in the backend's `google_credentials.json` /
-     `client_secret.json` (see [vault_web/README.md](../vault_web/README.md#google-oauth-setup-optional)).
+Set `Router.serverURLString` in
+[`Vault/Vault/ApiController.swift`](Vault/Vault/ApiController.swift) to the
+Vii PHP frontend origin, for example `https://vii.example.com`. The app
+appends `/api` to this address. Use an HTTPS hostname that the device can
+reach. On a physical device, `localhost` points to the device itself.
 
-3. **URL scheme** *(only if you did #2)*: [`Vault/Vault/Info.plist`](Vault/Vault/Info.plist),
-   `CFBundleURLSchemes`. Reversed form of the iOS client ID from step 2,
-   e.g. `1234-abc.apps.googleusercontent.com` becomes
-   `com.googleusercontent.apps.1234-abc`.
+Rebuild after changing the address. Confirm the configured address for the
+specific TestFlight build you plan to test. The gateway's `VAULT_API_URL`
+must point to the same Vii environment.
 
-4. **Development Team** *(required, device-only builds need signing, even
-   for local debug runs)*: in Xcode, select the `Vault` target → Signing &
-   Capabilities → set your own Apple Developer Team (a free personal team
-   from your Apple ID works for local testing).
+## Test a Canvas QR launch
 
-5. **Bundle identifier** *(optional)*: currently `com.example.vault`
-   (Xcode project settings).
+1. In a Canvas test course, link an active Vii quest to an assignment
+   using the VAuLT Experience picker.
+2. Open the assignment as a test student.
+3. Scan the QR code with the VAuLT app and confirm the selected quest opens.
+4. Complete the quest and verify the score in the student's Canvas gradebook
+   column.
 
-The login screen also has an **Apple Sign-In** button
-(`ASAuthorizationController` in `LoginViewController.swift`), which needs its
-own Apple Developer Services ID/key.
+The app redeems the short-lived launch code with the gateway, then uses its
+configured Vii backend for quest downloads and progress. Keep the `vault`
+URL scheme in [`Info.plist`](Vault/Vault/Info.plist) for `vault://` links.
 
-## Notes
+## Optional sign-in
 
-- See [`Podfile`](Vault/Podfile) for the full dependency list (Alamofire,
-  GoogleSignIn 5.0.2, SwiftyJSON, and others).
+Google Sign-In is disabled in the current [Podfile](Vault/Podfile).
+Apple Sign-In requires its own Apple configuration. Canvas QR launches
+use gateway launch-code redemption.

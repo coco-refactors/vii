@@ -30,6 +30,7 @@ Temporary Items
 # Env files / local overrides
 .env
 .env.*
+!/.env.example
 *-local.php
 # ...except the templates under environments/, which `./init` copies the real
 # local configs from. Without these tracked, a fresh clone can't run ./init.

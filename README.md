@@ -85,6 +85,20 @@ This is a monorepo containing the two components of the VAuLT platform:
 
 Each component's README covers requirements, self-hosted setup (Docker for the backend, Xcode/CocoaPods for iOS), and the placeholders you'll need to fill in with your own values (server host, Google OAuth credentials, etc.) before either one will run.
 
+### Canvas integration
+
+The separate [Vii Gateway](https://github.com/coco-refactors/vii-gateway)
+connects Canvas to VAuLT through LTI 1.3.
+
+- Use the [gateway repository](https://github.com/coco-refactors/vii-gateway#readme)
+  for Canvas tool registration and gateway configuration.
+- Use the [backend integration guide](vault_web/README.md#canvas-gateway-integration)
+  for the Vii environment variables, attempt migration, signed hooks, and retries.
+- Use the [iOS setup guide](vault_ios/README.md) for device signing, backend
+  configuration, and the Canvas QR launch walkthrough.
+
+Point the gateway and the iOS build at the same Vii backend environment.
+
 ---
 
 ## License
